@@ -319,11 +319,11 @@ mod tests {
             self.0[a..b].iter_mut()
         }
 
-        fn get_ptr(&self, index: usize) -> Option<*const T> {
+        unsafe fn get_ptr(&self, index: usize) -> Option<*const T> {
             (index < self.0.capacity()).then(|| unsafe { self.0.as_ptr().add(index) })
         }
 
-        fn get_ptr_mut(&mut self, index: usize) -> Option<*mut T> {
+        unsafe fn get_ptr_mut(&mut self, index: usize) -> Option<*mut T> {
             (index < self.0.capacity()).then(|| unsafe { self.0.as_mut_ptr().add(index) })
         }
 

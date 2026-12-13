@@ -350,12 +350,30 @@ pub trait PinnedVec<T>:
     /// Returns a pointer to the `index`-th element of the vector.
     ///
     /// Returns `None` if `index`-th position does not belong to the vector; i.e., if `index` is out of `capacity`.
-    fn get_ptr(&self, index: usize) -> Option<*const T>;
+    ///
+    /// # Safety
+    ///
+    /// This method allows to access to an element which is greater than the vector's length.
+    /// On the other hand, it will never return a pointer to a memory location that the vector does not own.
+    ///
+    /// It can safely be used when the caller guarantees that:
+    ///
+    /// * (i) the value of `p` is not read before it was initialized, when `get_ptr` returns `Some(p)`.
+    unsafe fn get_ptr(&self, index: usize) -> Option<*const T>;
 
     /// Returns a mutable pointer to the `index`-th element of the vector.
     ///
     /// Returns `None` if `index`-th position does not belong to the vector; i.e., if `index` is out of `capacity`.
-    fn get_ptr_mut(&mut self, index: usize) -> Option<*mut T>;
+    ///
+    /// # Safety
+    ///
+    /// This method allows to access to an element which is greater than the vector's length.
+    /// On the other hand, it will never return a pointer to a memory location that the vector does not own.
+    ///
+    /// It can safely be used when the caller guarantees that:
+    ///
+    /// * (i) the value of `p` is not read before it was initialized, when `get_ptr` returns `Some(p)`.
+    unsafe fn get_ptr_mut(&mut self, index: usize) -> Option<*mut T>;
 
     /// Forces the length of the vector to `new_len`.
     ///

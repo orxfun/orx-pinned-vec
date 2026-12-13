@@ -20,6 +20,19 @@ impl<T> StdVec<T> {
     pub fn new(capacity: usize) -> Self {
         Self(Vec::with_capacity(capacity))
     }
+
+    fn ensure_capacity(&mut self, additional: usize) {
+        let required_capacity = self.0.len().saturating_add(additional);
+        if required_capacity > self.0.capacity() {
+            // Allocators may grow Vec in place, so force relocation for deterministic negative tests.
+            let new_capacity = required_capacity
+                .max(self.0.capacity().saturating_mul(2))
+                .max(4);
+            let mut relocated = Vec::with_capacity(new_capacity);
+            relocated.append(&mut self.0);
+            self.0 = relocated;
+        }
+    }
 }
 
 impl<T> Index<usize> for StdVec<T> {
@@ -95,6 +108,7 @@ impl<T> PinnedVec<T> for StdVec<T> {
     }
 
     fn push_get_ptr(&mut self, value: T) -> *const T {
+        self.ensure_capacity(1);
         let idx = self.0.len();
         self.0.push(value);
         unsafe { self.0.as_ptr().add(idx) }
@@ -140,10 +154,12 @@ impl<T> PinnedVec<T> for StdVec<T> {
     where
         T: Clone,
     {
+        self.ensure_capacity(other.len());
         self.0.extend_from_slice(other)
     }
 
     unsafe fn extend_from_nonoverlapping(&mut self, src: *const T, count: usize) {
+        self.ensure_capacity(count);
         self.0.reserve(count);
         let dst = unsafe { self.0.as_mut_ptr().add(self.0.len()) };
         unsafe { dst.copy_from_nonoverlapping(src, count) };
@@ -187,10 +203,12 @@ impl<T> PinnedVec<T> for StdVec<T> {
     }
 
     fn push(&mut self, value: T) {
+        self.ensure_capacity(1);
         self.0.push(value)
     }
 
     fn insert(&mut self, index: usize, element: T) {
+        self.ensure_capacity(1);
         self.0.insert(index, element)
     }
 
@@ -278,11 +296,11 @@ impl<T> PinnedVec<T> for StdVec<T> {
         self.0[a..b].iter_mut()
     }
 
-    fn get_ptr(&self, index: usize) -> Option<*const T> {
+    unsafe fn get_ptr(&self, index: usize) -> Option<*const T> {
         (index < self.0.capacity()).then(|| unsafe { self.0.as_ptr().add(index) })
     }
 
-    fn get_ptr_mut(&mut self, index: usize) -> Option<*mut T> {
+    unsafe fn get_ptr_mut(&mut self, index: usize) -> Option<*mut T> {
         (index < self.0.capacity()).then(|| unsafe { self.0.as_mut_ptr().add(index) })
     }
 
